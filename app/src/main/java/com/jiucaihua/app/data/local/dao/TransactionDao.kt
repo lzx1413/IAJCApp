@@ -18,6 +18,9 @@ interface TransactionDao {
     @Query("SELECT * FROM transactions ORDER BY tradeDate ASC, id ASC")
     suspend fun getAllOnce(): List<TransactionEntity>
 
+    @Query("SELECT * FROM transactions WHERE id = :id LIMIT 1")
+    suspend fun getById(id: Long): TransactionEntity?
+
     @Query("SELECT * FROM transactions WHERE type IN ('CASH_IN', 'CASH_OUT') ORDER BY tradeDate ASC, id ASC")
     suspend fun getExternalCashFlows(): List<TransactionEntity>
 

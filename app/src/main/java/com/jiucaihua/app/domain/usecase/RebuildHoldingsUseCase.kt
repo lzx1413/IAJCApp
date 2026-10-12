@@ -20,7 +20,18 @@ class RebuildHoldingsUseCase @Inject constructor(
         val lotMatches = TransactionFifoCalculator.calculate(transactions)
             .flatMap { it.lotMatches }
         transactionLotMatchRepository.replaceForSecurity(code, marketType, lotMatches)
-        val projection = project(transactions) ?: return
+        val projection = project(transactions)
+        if (projection == null) {
+            holdingRepository.getHoldingByCode(code)?.let { current ->
+                holdingRepository.updateHolding(current.copy(
+                    holdingShares = 0.0,
+                    holdingAmount = 0.0,
+                    costPrice = 0.0,
+                    isSoldOut = true,
+                ))
+            }
+            return
+        }
         val current = holdingRepository.getHoldingByCode(code)
         if (current != null) {
             holdingRepository.updateHolding(projection.copy(id = current.id))

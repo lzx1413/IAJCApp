@@ -9,6 +9,9 @@ sealed class Screen(val route: String) {
             else "add_edit_holding"
         }
     }
+    data object EditTransaction : Screen("edit_transaction?transactionId={transactionId}") {
+        fun createRoute(transactionId: Long): String = "edit_transaction?transactionId=$transactionId"
+    }
     data object Detail : Screen("detail/{code}") {
         fun createRoute(code: String): String = "detail/$code"
     }

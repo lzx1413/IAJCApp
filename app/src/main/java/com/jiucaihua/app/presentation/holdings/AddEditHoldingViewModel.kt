@@ -11,8 +11,10 @@ import com.jiucaihua.app.domain.model.MarketType
 import com.jiucaihua.app.domain.model.SecuritySearchResult
 import com.jiucaihua.app.domain.model.TransactionType
 import com.jiucaihua.app.domain.repository.SecuritySearchRepository
+import com.jiucaihua.app.domain.repository.TransactionRepository
 import com.jiucaihua.app.domain.usecase.AddTransactionUseCase
 import com.jiucaihua.app.domain.usecase.ManageHoldingUseCase
+import com.jiucaihua.app.domain.usecase.UpdateTransactionUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Job
@@ -32,6 +34,7 @@ enum class HoldingTradeAction(val label: String) {
 
 data class AddEditHoldingUiState(
     val isEditing: Boolean = false,
+    val isTransactionEditing: Boolean = false,
     val holdingId: Long = -1L,
     val code: String = "",
     val name: String = "",
@@ -76,19 +79,57 @@ class AddEditHoldingViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     private val manageHoldingUseCase: ManageHoldingUseCase,
     private val addTransactionUseCase: AddTransactionUseCase,
+    private val updateTransactionUseCase: UpdateTransactionUseCase,
+    private val transactionRepository: TransactionRepository,
     private val securitySearchRepository: SecuritySearchRepository,
 ) : ViewModel() {
 
     private val holdingId: Long = savedStateHandle.get<Long>("holdingId") ?: -1L
+    private val transactionId: Long = savedStateHandle.get<Long>("transactionId") ?: -1L
     private var originalHolding: Holding? = null
+    private var originalTransaction: InvestmentTransaction? = null
     private var searchJob: Job? = null
 
     private val _uiState = MutableStateFlow(AddEditHoldingUiState())
     val uiState: StateFlow<AddEditHoldingUiState> = _uiState.asStateFlow()
 
     init {
-        if (holdingId > 0) {
+        if (transactionId > 0) {
+            loadTransaction(transactionId)
+        } else if (holdingId > 0) {
             loadHolding(holdingId)
+        }
+    }
+
+    private fun loadTransaction(id: Long) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoading = true) }
+            val transaction = transactionRepository.getById(id)
+            if (transaction != null) {
+                originalTransaction = transaction
+                val action = when (transaction.type) {
+                    TransactionType.SELL -> HoldingTradeAction.SELL
+                    TransactionType.DIVIDEND -> HoldingTradeAction.DIVIDEND
+                    else -> HoldingTradeAction.BUY
+                }
+                _uiState.update {
+                    it.copy(
+                        isEditing = true,
+                        isTransactionEditing = true,
+                        code = transaction.code.orEmpty(),
+                        name = transaction.name.orEmpty(),
+                        marketType = transaction.marketType ?: MarketType.A_STOCK,
+                        costPrice = if (action == HoldingTradeAction.DIVIDEND) transaction.amount.toString() else transaction.price.toString(),
+                        holdingShares = if (action == HoldingTradeAction.DIVIDEND) "" else transaction.quantity.toString(),
+                        tradeAction = action,
+                        originalCostPrice = transaction.price,
+                        originalHoldingShares = transaction.quantity,
+                        isLoading = false,
+                    )
+                }
+            } else {
+                _uiState.update { it.copy(isLoading = false, error = context.getString(R.string.holding_not_found)) }
+            }
         }
     }
 
@@ -101,6 +142,7 @@ class AddEditHoldingViewModel @Inject constructor(
                 _uiState.update {
                     it.copy(
                         isEditing = true,
+                        isTransactionEditing = false,
                         holdingId = holding.id,
                         code = holding.code,
                         name = holding.name,
@@ -256,7 +298,18 @@ class AddEditHoldingViewModel @Inject constructor(
             } else {
                 state.holdingAmount
             }
-            val transaction = InvestmentTransaction(
+            val transaction = if (state.isTransactionEditing) {
+                val original = originalTransaction ?: return@launch
+                original.copy(
+                    code = state.code.trim(),
+                    name = state.name.trim(),
+                    marketType = state.marketType,
+                    type = transactionType,
+                    quantity = if (transactionType == TransactionType.DIVIDEND) 0.0 else state.holdingShares.toDouble(),
+                    price = if (transactionType == TransactionType.DIVIDEND) 0.0 else state.costPrice.toDouble(),
+                    amount = amount,
+                )
+            } else InvestmentTransaction(
                 code = state.code.trim(),
                 name = state.name.trim(),
                 marketType = state.marketType,
@@ -274,7 +327,7 @@ class AddEditHoldingViewModel @Inject constructor(
                     else -> context.getString(R.string.trade_sell)
                 },
             )
-            if (state.isEditing) {
+            if (state.isEditing && !state.isTransactionEditing) {
                 if (currentHolding == null) {
                     _uiState.update {
                         it.copy(
@@ -285,8 +338,13 @@ class AddEditHoldingViewModel @Inject constructor(
                     return@launch
                 }
             }
-            addTransactionUseCase(transaction)
-            _uiState.update { it.copy(isLoading = false, isSaved = true) }
+            try {
+                if (state.isTransactionEditing) updateTransactionUseCase(transaction)
+                else addTransactionUseCase(transaction)
+                _uiState.update { it.copy(isLoading = false, isSaved = true) }
+            } catch (e: Exception) {
+                _uiState.update { it.copy(isLoading = false, error = e.message ?: context.getString(R.string.save_failed)) }
+            }
         }
     }
 

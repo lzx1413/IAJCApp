@@ -104,6 +104,20 @@ fun AppNavHost(initialDestination: String? = null) {
         }
 
         composable(
+            route = "edit_transaction?transactionId={transactionId}",
+            arguments = listOf(
+                navArgument("transactionId") {
+                    type = NavType.LongType
+                    defaultValue = -1L
+                }
+            ),
+        ) {
+            AddEditHoldingScreen(
+                onNavigateBack = { navController.popBackStack() },
+            )
+        }
+
+        composable(
             route = "detail/{code}",
             arguments = listOf(
                 navArgument("code") {
@@ -113,6 +127,9 @@ fun AppNavHost(initialDestination: String? = null) {
         ) {
             DetailScreen(
                 onNavigateBack = { navController.popBackStack() },
+                onEditTransaction = { transactionId ->
+                    navController.navigate(Screen.EditTransaction.createRoute(transactionId))
+                },
                 onArticleClick = { article ->
                     navController.navigateToArticle(article)
                 },

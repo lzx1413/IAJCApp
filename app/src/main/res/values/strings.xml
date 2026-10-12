@@ -108,6 +108,9 @@
     <string name="holding_add_title">新增持仓</string>
     <string name="holding_edit_title">编辑持仓</string>
     <string name="holding_trade_title">记录交易</string>
+    <string name="edit_transaction">编辑交易</string>
+    <string name="edit_transaction_title">编辑交易记录</string>
+    <string name="save_failed">保存失败</string>
     <string name="market_type">市场类型</string>
     <string name="gold_product">黄金品种</string>
     <string name="select_gold_product">请选择黄金品种</string>

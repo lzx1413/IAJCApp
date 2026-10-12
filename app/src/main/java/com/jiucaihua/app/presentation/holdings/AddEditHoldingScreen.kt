@@ -44,7 +44,8 @@ fun AddEditHoldingScreen(
                 title = {
                     Text(
                         if (uiState.isEditing) {
-                            stringResource(R.string.holding_trade_title)
+                            if (uiState.isTransactionEditing) stringResource(R.string.edit_transaction_title)
+                            else stringResource(R.string.holding_trade_title)
                         } else {
                             stringResource(R.string.holding_add_title)
                         }
@@ -65,7 +66,8 @@ fun AddEditHoldingScreen(
                     ) {
                         Text(
                             if (uiState.isEditing) {
-                                stringResource(R.string.action_record_trade)
+                                if (uiState.isTransactionEditing) stringResource(R.string.action_save)
+                                else stringResource(R.string.action_record_trade)
                             } else {
                                 stringResource(R.string.action_save)
                             },

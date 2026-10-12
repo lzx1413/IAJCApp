@@ -30,6 +30,10 @@ class TransactionRepositoryImpl @Inject constructor(
         return transactionDao.getAllOnce().map { it.toDomain() }
     }
 
+    override suspend fun getById(id: Long): InvestmentTransaction? {
+        return transactionDao.getById(id)?.toDomain()
+    }
+
     override suspend fun getBySecurity(
         code: String,
         marketType: MarketType,

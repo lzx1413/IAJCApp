@@ -47,23 +47,10 @@ class AddTransactionUseCase @Inject constructor(
     }
 
     private fun adjustCash(transaction: InvestmentTransaction) {
-        val cashDiff = when (transaction.type) {
-            TransactionType.BUY -> -(transaction.effectiveAmount() + transaction.fee + transaction.tax) * transaction.exchangeRate
-            TransactionType.SELL -> (transaction.effectiveAmount() - transaction.fee - transaction.tax) * transaction.exchangeRate
-            TransactionType.DIVIDEND -> (transaction.amount - transaction.tax) * transaction.exchangeRate
-            TransactionType.FEE -> -transaction.amount * transaction.exchangeRate
-            TransactionType.TAX -> -transaction.amount * transaction.exchangeRate
-            TransactionType.CASH_IN -> transaction.amount * transaction.exchangeRate
-            TransactionType.CASH_OUT -> -transaction.amount * transaction.exchangeRate
-            TransactionType.SPLIT -> 0.0
-        }
+        val cashDiff = TransactionCashCalculator.cashDiff(transaction)
         if (cashDiff == 0.0) return
         val current = prefs.getFloat(KEY_CASH, 0f).toDouble()
         prefs.edit().putFloat(KEY_CASH, (current + cashDiff).toFloat()).apply()
-    }
-
-    private fun InvestmentTransaction.effectiveAmount(): Double {
-        return if (amount > 0.0) amount else quantity * price
     }
 
     private companion object {

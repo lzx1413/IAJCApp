@@ -16,6 +16,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -75,6 +76,7 @@ import java.util.Locale
 @Composable
 fun DetailScreen(
     onNavigateBack: () -> Unit,
+    onEditTransaction: (Long) -> Unit,
     onArticleClick: (NewsFlash) -> Unit,
     viewModel: DetailViewModel = hiltViewModel(),
 ) {
@@ -213,6 +215,7 @@ fun DetailScreen(
                             TransactionHistorySection(
                                 items = uiState.transactionHistory,
                                 marketType = holding.marketType,
+                                onEditTransaction = onEditTransaction,
                             )
                         }
 
@@ -333,6 +336,7 @@ private fun SecurityEvent.toArticle(): NewsFlash {
 private fun TransactionHistorySection(
     items: List<TransactionHistoryItem>,
     marketType: MarketType,
+    onEditTransaction: (Long) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val dateFormatter = remember { SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()) }
@@ -384,6 +388,7 @@ private fun TransactionHistorySection(
                     item = item,
                     marketType = marketType,
                     tradeDate = dateFormatter.format(Date(item.transaction.tradeDate)),
+                    onEdit = { onEditTransaction(item.transaction.id) },
                 )
                 if (index != items.lastIndex) {
                     HorizontalDivider(
@@ -401,6 +406,7 @@ private fun TransactionHistoryRow(
     item: TransactionHistoryItem,
     marketType: MarketType,
     tradeDate: String,
+    onEdit: () -> Unit,
 ) {
     val transaction = item.transaction
     var lotExpanded by rememberSaveable(transaction.id) { mutableStateOf(false) }
@@ -420,11 +426,24 @@ private fun TransactionHistoryRow(
                 text = transactionTypeLabel(transaction.type),
                 style = MaterialTheme.typography.titleSmall,
             )
-            Text(
-                text = tradeDate,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = tradeDate,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                if (transaction.type == TransactionType.BUY ||
+                    transaction.type == TransactionType.SELL ||
+                    transaction.type == TransactionType.DIVIDEND
+                ) {
+                    IconButton(onClick = onEdit) {
+                        Icon(
+                            imageVector = Icons.Outlined.Edit,
+                            contentDescription = stringResource(R.string.edit_transaction),
+                        )
+                    }
+                }
+            }
         }
 
         when (transaction.type) {

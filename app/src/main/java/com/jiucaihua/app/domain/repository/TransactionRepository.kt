@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.Flow
 interface TransactionRepository {
     fun observeAll(): Flow<List<InvestmentTransaction>>
     suspend fun getAllOnce(): List<InvestmentTransaction>
+    suspend fun getById(id: Long): InvestmentTransaction?
     suspend fun getExternalCashFlows(): List<InvestmentTransaction>
     suspend fun getBySecurity(code: String, marketType: MarketType): List<InvestmentTransaction>
     suspend fun query(query: TransactionQuery): List<InvestmentTransaction>
